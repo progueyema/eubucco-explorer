@@ -1,6 +1,6 @@
-# EUBUCCO Explorer
+﻿# EUBUCCO Explorer
 
-[![CI](https://github.com/YOUR-USER/eubucco-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-USER/eubucco-explorer/actions/workflows/ci.yml)
+[![CI](https://github.com/progueyema/eubucco-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/progueyema/eubucco-explorer/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![License](https://img.shields.io/badge/code-MIT-green)
 
@@ -42,7 +42,7 @@ flowchart LR
 ## Quickstart (offline, no download)
 
 ```bash
-git clone https://github.com/YOUR-USER/eubucco-explorer.git
+git clone https://github.com/progueyema/eubucco-explorer.git
 cd eubucco-explorer
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
