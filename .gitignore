@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data: never commit downloaded or derived datasets (see docs/data-licensing.md)
+data/raw/*
+data/interim/*
+data/processed/*
+data/sample/
+!data/**/.gitkeep
+
+# Reports and local files
+reports/
+.DS_Store
+.env

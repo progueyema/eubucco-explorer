@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "EUBUCCO Explorer"
+type: software
+version: 0.1.0
+authors:
+  - family-names: "GueyeMa"
+    given-names: "GueyeMa"
+license: MIT
+repository-code: "https://github.com/progueyema/eubucco-explorer"
+abstract: "Reproducible profiling, benchmarking and exposure analysis of open European building datasets."
