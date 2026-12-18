@@ -99,3 +99,51 @@ def test_fetch_list_uses_zenodo_listing(monkeypatch):
     monkeypatch.setattr(zenodo, "list_files", lambda *a, **k: files)
     result = runner.invoke(app, ["fetch", "--list"])
     assert result.exit_code == 0 and "a.gpkg" in result.output
+
+
+def test_profile_accepts_density_thresholds(sample_dir):
+    result = runner.invoke(
+        app,
+        [
+            "profile",
+            str(sample_dir / "eubucco_like.parquet"),
+            "--density-thresholds",
+            "20,200",
+            "--cell-m",
+            "500",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert "20 and 200 buildings per km2" in result.output
+
+
+def test_inspect_script_shows_provenance_and_default_values(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    import geopandas as gpd
+    from shapely import box
+
+    g = gpd.GeoDataFrame(
+        {
+            "id": list("abcd"),
+            "type": ["residential"] * 3 + ["non-residential"],
+            "height": [5.0, 5.0, 5.0, 12.0],
+            "height_source": ["ml", "ml", "ml", "osm"],
+            "construction_year": [None, None, None, 1990.0],
+        },
+        geometry=[box(i, 0, i + 1, 1) for i in range(4)],
+        crs="EPSG:3035",
+    )
+    g.to_file(tmp_path / "raw.gpkg", driver="GPKG")
+    script = Path(__file__).resolve().parents[1] / "scripts" / "inspect_raw.py"
+    out = subprocess.run(
+        [sys.executable, str(script), str(tmp_path / "raw.gpkg")],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert (
+        "Values of 'height_source'" in out and "Most frequent values of 'height': 5 (75.0%)" in out
+    )
