@@ -27,6 +27,55 @@ class AmbiguousSelection(ZenodoError):
     """The country filter matched zero or several files."""
 
 
+def enable_system_certificates() -> bool:
+    """Make Python trust the operating system certificate store.
+
+    Needed behind corporate proxies that re-sign HTTPS traffic with a company root certificate:
+    that certificate is in the Windows store, but not in the bundle shipped with ``requests``.
+    Returns False when the optional ``truststore`` package is not installed.
+    """
+    try:
+        import truststore
+    except ImportError:
+        return False
+    truststore.inject_into_ssl()
+    return True
+
+
+def explain_network_error(exc: Exception) -> str:
+    """Human-readable explanation, with remedies, of a failed request."""
+    detail = " ".join(str(exc).split())[:240]
+    if isinstance(exc, requests.exceptions.SSLError):
+        return (
+            "TLS certificate verification failed. This usually means that a corporate "
+            "proxy re-signs HTTPS traffic with a certificate Python does not know.\n"
+            "Remedies, safest first:\n"
+            "  1. pip install truststore, then rerun with --system-certs\n"
+            "     (or set EUBUCCO_SYSTEM_CERTS=1) to use the OS certificate store;\n"
+            "  2. export the proxy root certificate as PEM and set REQUESTS_CA_BUNDLE\n"
+            "     to its path;\n"
+            "  3. ask your IT team. Do not disable certificate verification.\n"
+            f"Details: {detail}"
+        )
+    if isinstance(exc, requests.exceptions.ProxyError):
+        return (
+            "Proxy error. Check the HTTPS_PROXY / HTTP_PROXY variables and your "
+            f"credentials.\nDetails: {detail}"
+        )
+    if isinstance(exc, requests.exceptions.Timeout):
+        return f"The request timed out. Check the network or retry later.\nDetails: {detail}"
+    if isinstance(exc, requests.exceptions.ConnectionError):
+        return (
+            "Could not reach the server. Check the network, a VPN or proxy "
+            f"settings.\nDetails: {detail}"
+        )
+    return f"Network error: {detail}"
+
+
+class DownloadTooLarge(ZenodoError):
+    """The file exceeds the allowed download size (guards against accidental huge downloads)."""
+
+
 class ChecksumError(ZenodoError):
     """A downloaded file does not match the checksum announced by Zenodo."""
 
@@ -100,6 +149,27 @@ def select_files(
             f"{len(selected)} file(s) match {country!r} among {len(files)} available: {names}"
         )
     return selected
+
+
+def format_size(n_bytes: int) -> str:
+    """Compact size, in GB from 1 GB upwards, in MB below."""
+    return f"{n_bytes / 1e9:.1f} GB" if n_bytes >= 1e9 else f"{n_bytes / 1e6:.1f} MB"
+
+
+def select_by_name(files: list[ZenodoFile], name: str) -> ZenodoFile:
+    """Exact file name; lists the available names when it is not found."""
+    for f in files:
+        if f.name == name:
+            return f
+    raise AmbiguousSelection(f"no file named {name!r}; available: {[f.name for f in files]}")
+
+
+def ensure_size_allowed(file: ZenodoFile, max_gb: float) -> None:
+    if file.size > max_gb * 1e9:
+        raise DownloadTooLarge(
+            f"{file.name} is {format_size(file.size)}, above the limit of {max_gb:g} GB. "
+            "Refusing to download. Raise the limit with --max-gb if this is intended."
+        )
 
 
 def md5sum(path: Path, chunk_size: int = 1 << 20) -> str:

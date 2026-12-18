@@ -2,6 +2,9 @@
 
 ZENODO_RECORD_ID = "7225259"  # EUBUCCO v0.1 (Zenodo)
 ZENODO_API = "https://zenodo.org/api/records/{record_id}"
+# The Zenodo record holds one all-countries archive; per-country files are published on this page.
+EUBUCCO_DATA_PAGE = "https://eubucco.com/data"
+DEFAULT_MAX_DOWNLOAD_GB = 5.0
 
 CRS_STORAGE = "EPSG:4326"  # portable storage CRS for GeoParquet outputs
 CRS_AREA = (
